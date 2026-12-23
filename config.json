@@ -1,21 +1,40 @@
 {
   "office": {
-    "name": "",
-    "ceo": "",
+    "name": "배곧좋은집 공인중개사사무소",
+    "ceo": "이은영",
     "position": "대표 공인중개사",
-    "phone": "",
-    "mobile": "",
-    "regNo": "",
-    "bizNo": "",
-    "address": "",
-    "kakao": "",
-    "slogan": "",
+    "phone": "031-433-6868",
+    "mobile": "010-5030-3263",
+    "regNo": "41390-2026-00019",
+    "bizNo": "309-30-84961",
+    "address": "경기도 시흥시 서울대학로100 상가 502동 111호",
+    "kakao": "http://pf.kakao.com/_cHBwX",
+    "slogan": "YOUR HOME PARTNER",
     "callMobile": true,
-    "logo": "",
-    "photo": ""
+    "logo": "좋은집 로고.png",
+    "photo": "은영프로필.jpg"
   },
-  "area": "",
-  "color": "#1f5fd1",
-  "regions": [],
-  "groups": []
+  "area": "배곧",
+  "color": "#2a548d",
+  "regions": [
+    {
+      "code": "41390",
+      "name": "경기 시흥시"
+    }
+  ],
+  "groups": [
+    {
+      "name": "배곧",
+      "code": "41390",
+      "dongs": [
+        "배곧동"
+      ]
+    }
+  ],
+  "news": {
+    "extra": [
+      "배곧이지더원2차",
+      "배곧한라비발디 1·2·3차"
+    ]
+  }
 }
