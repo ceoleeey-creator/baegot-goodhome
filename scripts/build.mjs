@@ -38,7 +38,7 @@ const names = cfg.groups.map(g => g.name).join('·');
 const PAGES = {
   'index.html': { title: cfg.title, desc: cfg.description || `${O.name}에서 알려 드리는 ${names} 아파트 실거래가와 신고가. 지도에서 바로 확인하세요. 매일 새벽 갱신.`, og: 'og.png' },
   'news.html': { title: `${cfg.area} 부동산 뉴스`, desc: `${O.name}에서 전하는 ${cfg.area} 지역개발·분양·아파트 시세 소식.`, og: 'og-news-v3.png' },
-  'card.html': { title: `${O.name}${O.ceo ? ` · ${O.ceo} 대표` : ''}`, desc: `오늘의 ${cfg.area} 신고가와 부동산 뉴스가 매일 새로 담기는 명함이에요. 눌러서 뒤집어 보세요.`, og: 'og-card.png' },
+  'card.html': { title: `${O.name}${O.ceo ? ` · ${O.ceo} 대표` : ''}`, desc: `오늘의 ${cfg.area} 신고가와 부동산 뉴스가 매일 새로 담기는 명함이에요. 눌러서 뒤집어 보세요.`, og: 'og-card-v2.png' },
 };
 if (cfg.shop) PAGES['shop.html'] = { title: `${cfg.area} 상가 실거래가`, desc: `${O.name}에서 알려 드리는 ${names} 상가·사무실·건물 매매 실거래가. 매일 새벽 갱신.`, og: 'og.png' };
 for (const [file, p] of Object.entries(PAGES)) {
@@ -83,4 +83,6 @@ for (const [type, file] of [['market', 'og.png'], ['news', 'og-news.png'], ['car
 }
 // 뉴스 공유 이미지 새 주소: 이전 카톡 이미지 캐시와 분리하고 기존 주소도 유지해요.
 if (existsSync(new URL('og-news.png', OUT))) for (const version of ['og-news-v2.png', 'og-news-v3.png']) cpSync(new URL('og-news.png', OUT), new URL(version, OUT));
+// 명함 OG 새 이미지 주소: 카톡 캐시와 분리하고 기존 주소도 유지해요.
+if (existsSync(new URL('og-card.png', OUT))) cpSync(new URL('og-card.png', OUT), new URL('og-card-v2.png', OUT));
 console.log('완성:', site || '(주소는 GitHub에서 정해져요)');
