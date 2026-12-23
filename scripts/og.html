@@ -100,13 +100,13 @@ T.boot(C=>{
     fit();document.fonts.ready.then(fit);
   }else{
     b.className='mc';
-    b.style.background=`radial-gradient(70% 90% at 0% 0%,#fff 0,transparent 60%),linear-gradient(150deg,${v['--paper']},${v['--paper2']})`;
+    b.style.background=`radial-gradient(70% 90% at 0% 0%,#fffdf5 0,transparent 60%),linear-gradient(150deg,#fbf6ec,#efe8dc)`;
     b.style.color=v['--wine'];
     b.innerHTML=`<div class="l"><div class="k" style="color:${v['--deep']}">MOBILE CARD</div>
       <h1 class="serif">오늘의 시세가<br>담기는 명함</h1>
       <p>매일 새로 바뀌는 ${e(C.area)}<br>신고가와 부동산 뉴스를 한 장에</p>
-      <div class="btn" style="background:${v['--wine']};color:#fff">눌러서 뒤집어 보기</div></div>
-      <div class="c2" style="background:linear-gradient(170deg,${v['--wine']},${v['--wine2']});color:${v['--gold']}"><h3>오늘의 ${e(C.area.split('·')[0])}</h3>
+      <div class="btn" style="background:#203c60;color:#fff">눌러서 뒤집어 보기</div></div>
+      <div class="c2" style="background:linear-gradient(170deg,#203c60,#1b3047);color:#fff"><h3>오늘의 ${e(C.area.split('·')[0])}</h3>
         ${[1,2,3].map(()=>`<div class="row" style="background:rgba(255,255,255,.07)">▲ 신고가</div>`).join('')}
         <div class="ln" style="background:${v['--gold']};width:80%"></div><div class="ln" style="background:${v['--gold']};width:55%"></div></div>
       <div class="c1 serif" style="background:linear-gradient(160deg,${v['--paper']},${v['--paper2']});color:${v['--wine']}"><style>.c1::before{border-color:${v['--pink']}88}</style>
