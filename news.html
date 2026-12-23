@@ -66,13 +66,13 @@ footer p{margin:0 0 6px}
     </div>
     <h1 id="h1"></h1>
     <div class="stats" id="stats"></div>
-    <p class="src">재건축 · 분양 · 시세 소식 · 매일 새벽 갱신</p>
+    <p class="src">지역개발 · 분양 · 시세 소식 · 매일 새벽 갱신</p>
     <a class="call" id="call" href="#">상담 <span id="callNo"></span></a><a class="link2" href="./">실거래가 보기</a><a class="link2" href="card.html">명함</a>
   </div>
 </header>
 <main class="wrap" style="padding-top:28px;padding-bottom:40px">
   <div class="chips" id="regions"></div>
-  <input id="q" type="search" placeholder="단지명·키워드 검색 (예: 재건축, 분양)" aria-label="뉴스 검색">
+  <input id="q" type="search" placeholder="단지명·키워드 검색 (예: 개발, 분양)" aria-label="뉴스 검색">
   <div id="list"><p class="empty">불러오는 중…</p></div>
 </main>
 <footer>
@@ -134,7 +134,7 @@ $('q').oninput=e=>{st.q=e.target.value;st.shown=20;render()};
 fetch('news.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{items:[]}).then(n=>{
   NEWS=(n.items||[]).filter(x=>/^https?:\/\//.test(x.u)).sort((a,b)=>b.p.localeCompare(a.p));
   const today=dayKey(new Date().toISOString()),wk=Date.now()-7*864e5;
-  $('stats').innerHTML=[['오늘 기사',NEWS.filter(x=>dayKey(x.p)===today).length],['최근 7일',NEWS.filter(x=>Date.parse(x.p)>wk).length],['재건축·분양',NEWS.filter(x=>Date.parse(x.p)>wk&&/재건축|재개발|분양|청약|정비/.test(x.t)).length]].map(([l,v])=>`<div class="stat"><small>${l}</small><b>${v}<span>건</span></b></div>`).join('');
+  $('stats').innerHTML=[['오늘 기사',NEWS.filter(x=>dayKey(x.p)===today).length],['최근 7일',NEWS.filter(x=>Date.parse(x.p)>wk).length],['개발·분양',NEWS.filter(x=>Date.parse(x.p)>wk&&/개발|분양|청약|정비|재건축/.test(x.t)).length]].map(([l,v])=>`<div class="stat"><small>${l}</small><b>${v}<span>건</span></b></div>`).join('');
   // 지역 버튼에 기사 수 표시, 기사가 없는 지역 버튼은 숨겨요
   [...$('regions').children].forEach(b=>{const r=+b.dataset.r;const c=r<0?NEWS.length:NEWS.filter(x=>(x.a||[]).includes(r)).length;b.textContent=`${r<0?'전체':REG[r]} ${c}`;b.hidden=r>=0&&!c});
   if(n.updated)$('asof').textContent='마지막 갱신 '+new Date(n.updated).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});

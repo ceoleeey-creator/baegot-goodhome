@@ -77,7 +77,7 @@ T.boot(C=>{
       <div class="big" id="big">${e(C.area)}</div>
       <div class="sub">부동산 뉴스</div>
       <div class="rule"></div>
-      <div class="meta">재건축 · 분양 · 시세 소식 · 매일 새벽 모음</div>
+      <div class="meta">지역개발 · 분양 · 시세 소식 · 매일 새벽 모음</div>
       ${tel?`<div class="tel"><b>T.</b>${e(tel)}</div>`:''}</div>`;
     const big=document.getElementById('big');
     const fit=()=>{let fs=95;big.style.fontSize=fs+'px';while(big.scrollWidth>710&&fs>45){fs-=3;big.style.fontSize=fs+'px'}};
@@ -92,7 +92,7 @@ T.boot(C=>{
       <div class="big serif" id="big" style="margin-top:34px">${e(C.area)}</div>
       <div class="sub serif">${dark?'부동산 뉴스':'아파트 실거래가 · 신고가'}</div>
       <div class="rule" style="background:${acc}"></div>
-      <div class="meta">${dark?'재건축 · 분양 · 시세 소식 · 매일 새벽 모음':'국토교통부 실거래 자료 · 매일 새벽 갱신'}</div>
+      <div class="meta">${dark?'지역개발 · 분양 · 시세 소식 · 매일 새벽 모음':'국토교통부 실거래 자료 · 매일 새벽 갱신'}</div>
       ${tel?`<div class="tel"><b style="color:${acc}">T.</b>${e(tel)}</div>`:''}</div>`;
     // 지역 이름이 길면 글씨를 줄여요
     const big=document.getElementById('big');
