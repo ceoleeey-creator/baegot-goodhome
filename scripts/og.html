@@ -22,18 +22,18 @@ body{font-family:Pretendard,sans-serif;position:relative}
 .meta{font-size:26px;font-weight:500;opacity:.85}
 .tel{font-size:28px;font-weight:700;margin-top:40px;letter-spacing:.04em}
 .tel b{font-weight:700;opacity:.7;margin-right:8px}
-/* 뉴스 OG: 밝은 배경에 브랜드 네이비·골드 */
-.ng{background:#faf8f2;color:#203f6e;font-family:Pretendard,"Noto Sans KR","Noto Sans CJK KR",sans-serif}
-.ng::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 90% 20%,#fff 0,transparent 55%),linear-gradient(120deg,#fffdf8 0%,#f1f5fa 100%)}
-.ng::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:14px;background:#203f6e}
-.ng .l{left:84px;top:70px;width:730px;right:auto}
+/* 뉴스·실거래가 OG: 크림 배경에 브랜드 네이비·골드 */
+.ng{background:#fbf6ec;color:#203c60;font-family:Pretendard,"Noto Sans KR","Noto Sans CJK KR",sans-serif}
+.ng::before{content:"";position:absolute;inset:0;background:radial-gradient(70% 90% at 0% 0%,#fffdf5 0,transparent 60%),linear-gradient(150deg,#fbf6ec,#efe8dc)}
+.ng::after{content:"";position:absolute;left:0;bottom:0;width:100%;height:14px;background:#203c60}
+.ng .l{left:84px;top:70px;width:680px;right:auto}
 .ng .eng{font-size:19px;letter-spacing:.23em;color:#2a548d;font-weight:700}
 .ng .on{font-size:28px;opacity:1;margin-top:9px;font-weight:700}
-.ng .big{display:block;font-size:95px;line-height:1.13;margin-top:34px}
-.ng .sub{font-size:74px;line-height:1.17;margin-top:2px;font-weight:900}
+.ng .big{display:inline-block;font-size:44px;line-height:1.13;margin-top:34px}
+.ng .sub{font-size:74px;line-height:1.17;margin-top:2px;font-weight:900;white-space:nowrap}
 .ng .rule{width:92px;height:6px;border-radius:3px;background:#e8aa2b;margin:27px 0 22px}
-.ng .meta{font-size:27px;opacity:1;color:#4b6480}
-.ng .tel{font-size:26px;margin-top:31px;color:#203f6e}
+.ng .meta{font-size:27px;opacity:1;color:#203c60}
+.ng .tel{font-size:26px;margin-top:31px;color:#203c60}
 .ng .news-mark{position:absolute;right:64px;top:124px;width:350px;height:350px;border-radius:50%;background:#fff;box-shadow:0 12px 44px rgba(32,63,110,.075);display:grid;place-items:center}
 .ng .news-mark img{width:310px;height:310px;object-fit:contain}
 /* 막대 그림 (로고가 없을 때) */
@@ -69,34 +69,21 @@ T.boot(C=>{
   const tel=O.phone||O.mobile||'';
   const logo=O.logo?`<img class="wm" src="${e(O.logo)}" alt="">`:'';
   const bars=(c1,c2)=>`<div class="bars">${[150,190,175,240,230,300,360].map((h,i,a)=>`<i style="height:${h}px;background:${i==a.length-1?c2:c1}"></i>`).join('')}</div>`;
-  if(t==='news'){
-    b.className='ng';
+  if(t==='news'||t==='market'){
+    const market=t==='market';
+    b.className=market?'ng market-og':'ng';
     b.innerHTML=(O.logo?`<div class="news-mark"><img src="${e(O.logo)}" alt=""></div>`:bars('#d7e3f2','#e8aa2b'))+`<div class="l">
       ${O.slogan?`<div class="eng">${e(O.slogan)}</div>`:''}
       <div class="on">${e(O.name)}</div>
       <div class="big" id="big">${e(C.area)}</div>
-      <div class="sub">부동산 뉴스</div>
+      <div class="sub" id="sub">${market?'아파트 실거래가 · 신고가':'부동산 뉴스'}</div>
       <div class="rule"></div>
-      <div class="meta">지역개발 · 분양 · 시세 소식 · 매일 새벽 모음</div>
+      <div class="meta">${market?'국토교통부 실거래 자료 · 매일 새벽 갱신':'지역개발 · 분양 · 시세 소식 · 매일 새벽 모음'}</div>
       ${tel?`<div class="tel"><b>T.</b>${e(tel)}</div>`:''}</div>`;
-    const big=document.getElementById('big');
-    const fit=()=>{let fs=95;big.style.fontSize=fs+'px';while(big.scrollWidth>710&&fs>45){fs-=3;big.style.fontSize=fs+'px'}};
-    fit();document.fonts.ready.then(fit);
-  }else if(t==='market'){
-    const dark=t==='news';
-    b.style.background=dark?`radial-gradient(90% 90% at 100% 0%,${v['--wineglow']} 0,transparent 70%),linear-gradient(160deg,${v['--wine']},${v['--wine2']})`:`radial-gradient(80% 90% at 100% 0%,#fff 0,transparent 70%),linear-gradient(160deg,${v['--paper']},${v['--paper2']})`;
-    const ink=dark?'#fff':v['--wine'],acc=dark?v['--gold']:v['--deep'];
-    b.style.color=ink;
-    b.innerHTML=(logo||bars(dark?'rgba(255,255,255,.12)':v['--pink']+'40',dark?v['--gold']:v['--pink']))+`<div class="l">
-      ${O.slogan?`<div class="eng" style="color:${acc}">${e(O.slogan)}</div>`:''}<div class="on" style="${O.slogan?'':`color:${acc};opacity:1;font-size:26px`}">${e(O.name)}</div>
-      <div class="big serif" id="big" style="margin-top:34px">${e(C.area)}</div>
-      <div class="sub serif">${dark?'부동산 뉴스':'아파트 실거래가 · 신고가'}</div>
-      <div class="rule" style="background:${acc}"></div>
-      <div class="meta">${dark?'지역개발 · 분양 · 시세 소식 · 매일 새벽 모음':'국토교통부 실거래 자료 · 매일 새벽 갱신'}</div>
-      ${tel?`<div class="tel"><b style="color:${acc}">T.</b>${e(tel)}</div>`:''}</div>`;
-    // 지역 이름이 길면 글씨를 줄여요
-    const big=document.getElementById('big');
-    const fit=()=>{let fs=108;big.style.fontSize=fs+'px';while(big.scrollWidth>(logo?980:700)&&fs>56){fs-=4;big.style.fontSize=fs+'px'}};
+    const fit=()=>{const big=document.getElementById('big'),sub=document.getElementById('sub');
+      let fs=market?64:44;big.style.fontSize=fs+'px';while(big.scrollWidth>680&&fs>30){big.style.fontSize=(fs-=2)+'px'};
+      fs=market?58:74;sub.style.fontSize=fs+'px';while(sub.scrollWidth>680&&fs>36){sub.style.fontSize=(fs-=2)+'px'}
+    };
     fit();document.fonts.ready.then(fit);
   }else{
     b.className='mc';
