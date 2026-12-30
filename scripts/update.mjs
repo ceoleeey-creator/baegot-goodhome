@@ -76,6 +76,64 @@ async function fetchMonth1(lawd, ym) {
   return items;
 }
 
+
+// ── 전월세: 같은 지역의 최근 90일, 매매와 별도 자료 ──
+async function updateRent() {
+  const file=new URL('data/rent.json', ROOT);
+  const endpoint='https://apis.data.go.kr/1613000/RTMSDataSvcAptRent/getRTMSDataSvcAptRent';
+  const asOf=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+  const threshold=Date.parse(asOf)-89*864e5;
+  const val=(p,...names)=>names.map(n=>tag(p,n)).find(v=>v!=='')||'';
+  const num=s=>s.trim()!==''?Number(s.replace(/,/g,'')):NaN;
+  const decode=s=>s.replace(/&(?:amp|lt|gt|quot|apos);/g,m=>({'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'"}[m]));
+  const rows=[];
+  try {
+    for(const {code:lawd} of cfg.regions) for(const ym of monthList(4)){
+      let received=0, total=null;
+      for(let page=1;page<=50;page++){
+        const url=new URL(endpoint);
+        for(const [k,v] of Object.entries({serviceKey:KEY,LAWD_CD:lawd,DEAL_YMD:ym,numOfRows:1000,pageNo:page}))url.searchParams.set(k,v);
+        let response;
+        try{response=await fetch(url,{signal:AbortSignal.timeout(20000)});}catch{throw Error('전월세 API 연결 실패');}
+        const xml=await response.text();
+        const code=tag(xml,'resultCode')||tag(xml,'returnReasonCode');
+        if(!response.ok||!['00','000'].includes(code))throw Error('전월세 API 응답 오류 '+(/^\d+$/.test(code)?code:response.status));
+        const count=num(tag(xml,'totalCount'));
+        if(!Number.isInteger(count)||count<0||(total!==null&&count!==total))throw Error('전월세 자료 건수 불일치');
+        total=count;
+        const items=[...xml.matchAll(/<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/g)].map(m=>m[1]);
+        received+=items.length;
+        for(const p of items){
+          const apt=decode(val(p,'aptNm','아파트')),dong=baseDong(decode(val(p,'umdNm','법정동')));
+          const reg=groupOf(cfg,lawd,dong);
+          if(reg<0)continue;
+          const area=num(val(p,'excluUseAr','전용면적')),deposit=num(val(p,'deposit','보증금액')),monthly=num(val(p,'monthlyRent','월세금액'));
+          const floor=num(val(p,'floor','층'));
+          const date=[val(p,'dealYear','년'),pad(val(p,'dealMonth','월')),pad(val(p,'dealDay','일'))].join('-');
+          if(!apt||!Number.isFinite(area)||area<=0||!Number.isFinite(deposit)||deposit<0||!Number.isFinite(monthly)||monthly<0||!Number.isFinite(Date.parse(date)))throw Error('전월세 자료 필드 오류');
+          if(Date.parse(date)<threshold||date>asOf)continue;
+          rows.push({apt,dong,reg,area,floor:Number.isFinite(floor)?floor:null,deposit,monthly,date,contractType:decode(val(p,'contractType','계약구분'))});
+        }
+        if(received===total)break;
+        if(received>total||!items.length||page===50)throw Error('전월세 자료 일부 누락');
+        await sleep(150);
+      }
+    }
+    rows.sort((a,b)=>b.date.localeCompare(a.date)||a.apt.localeCompare(b.apt,'ko')||b.deposit-a.deposit);
+    writeFileSync(file,JSON.stringify({status:'ok',asOf,updated:new Date().toISOString(),rows}));
+    console.log('전월세 자료 갱신 완료:',rows.length,'건');
+  }catch(e){
+    console.log('::warning::전월세 자료 갱신 실패. 기존 매매 갱신은 계속합니다.');
+    // 인증키나 요청 URL은 로그와 공개 파일에 노출하지 않아요.
+    console.log('전월세 응답:', /^전월세 API 응답 오류 \d+$/.test(e.message)?e.message:'자료 연결 또는 검증 실패');
+    let old;
+    try{old=JSON.parse(readFileSync(file,'utf8'));}catch{}
+    if(old&&Array.isArray(old.rows)&&old.asOf)writeFileSync(file,JSON.stringify({...old,status:'stale'}));
+    else writeFileSync(file,JSON.stringify({status:'unavailable',rows:[]}));
+  }
+}
+await updateRent();
+
 // ── 1. 받기 (오래된 달은 보관본 사용) ──
 const recentMonths = new Set(monthList(MONTHS));
 const full = [];
