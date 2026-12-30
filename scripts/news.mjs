@@ -27,12 +27,13 @@ const QUERIES = cfg.news.queries.length ? cfg.news.queries : (() => {
   });
   GENERAL.forEach(w => q.add(`${w} 아파트`));
   cfg.news.extra.forEach(w => q.add(w));
+  if (AREAS.some(ws => ws.includes('배곧'))) for (const q0 of ['바이오대교','시흥 송도 바이오','시흥 바이오대교','배곧2고','배곧 학교 신설','배곧 교육']) q.add(q0);
   return [...q].slice(0, 32);
 })();
 console.log('검색어:', QUERIES.join(', '));
 console.log('지역 낱말:', AREAS.map((w, i) => `${cfg.groups[i].name}=[${w.join(',')}]`).join(' '));
 
-const RE_WORDS = /아파트|부동산|재건축|재개발|리모델링|분양|청약|전세|월세|매매|집값|시세|신고가|실거래|입주|정비|조합|토지거래|단지|주택|래미안|자이|힐스테이트|아크로|푸르지오|디에이치|르엘|써밋|e편한|더샵|롯데캐슬|아이파크|데시앙|오티에르|지역개발|도시개발|개발|교통|광역급행|광역버스|철도|전철|지하철|도로|역세권|개통|착공|준공|서울대병원|서울대학교병원|서울대치과병원|서울대.*캠퍼스|바이오|경제자유구역|복합문화도시|산업단지|주상복합|GTX|신안산선|월곶판교선|월판선|제2경인선|배곧대교|학교.*신설|학교.*개교/;
+const RE_WORDS = /아파트|부동산|재건축|재개발|리모델링|분양|청약|전세|월세|매매|집값|시세|신고가|실거래|입주|정비|조합|토지거래|단지|주택|래미안|자이|힐스테이트|아크로|푸르지오|디에이치|르엘|써밋|e편한|더샵|롯데캐슬|아이파크|데시앙|오티에르|지역개발|도시개발|개발|교통|광역급행|광역버스|철도|전철|지하철|도로|역세권|개통|착공|준공|서울대병원|서울대학교병원|서울대치과병원|서울대.*캠퍼스|바이오|경제자유구역|복합문화도시|산업단지|주상복합|GTX|신안산선|월곶판교선|월판선|제2경인선|배곧대교|학교.*신설|학교.*개교|배곧2고|고교.*설립|고등학교.*설립|바이오대교|고속도로/;
 const NOISE = /소방|화재|음식물|쓰레기|세미나|봉사|기부|축제|부고|인사\]/;
 const NOT_NEWS = /브런치|프리미엄콘텐츠|^Daum$|블로그|티스토리|YouTube|유튜브|카페/i;
 const KEEP_DAYS = 30, KEEP_MAX = 60;
@@ -74,9 +75,9 @@ async function search(q) {
 let old = [];
 if (existsSync(OUT)) { try { old = JSON.parse(readFileSync(OUT, 'utf8')).items || []; } catch {} }
 // 지역 설정이 바뀌었으면 예전 기사의 지역 표시를 다시 계산해요
-const areasOf = t => AREAS.map((ws, i) => ws.some(w => t.includes(w)) ? i : -1).filter(i => i >= 0);
+const areasOf = t => AREAS.map((ws, i) => (ws.some(w => t.includes(w)) || (ws.includes('배곧') && /바이오\s*대교/.test(t) && /시흥|송도|배곧/.test(t))) ? i : -1).filter(i => i >= 0);
 const keep = t => { const a = areasOf(t); return (a.length || GENERAL.some(g => t.includes(g))) && RE_WORDS.test(t) && !NOISE.test(t) ? a : null; };
-old = old.map(x => ({ ...x, a: keep(x.t) })).filter(x => x.a);
+old = old.map(x => ({ ...x, a: keep(x.t + ' ' + (x.d || '')) })).filter(x => x.a);
 
 const found = [];
 let ok = 0;
