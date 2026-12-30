@@ -18,16 +18,21 @@ const GENERAL = [...new Set([...cfg.news.general, ...cfg.regions.map(r => r.name
 // 검색어: 직접 적은 것이 있으면 그것만, 없으면 지역 낱말 × (아파트, 재건축) 로 만들어요
 const QUERIES = cfg.news.queries.length ? cfg.news.queries : (() => {
   const q = new Set();
-  AREAS.forEach(ws => ws.slice(0, 3).forEach(w => { q.add(`${w} 아파트`); q.add(`${w} 재건축`); }));
-  cfg.regions.forEach(r => q.add(`${short(r.name)} 부동산`));
+  AREAS.forEach(ws => ws.slice(0, 3).forEach(w => {
+    for (const topic of ['', '아파트', '부동산', '개발', '분양', '교통', '서울대병원', '복합문화도시', '경제자유구역']) q.add(topic ? `${w} ${topic}` : w);
+  }));
+  cfg.regions.forEach(r => {
+    const n=short(r.name);
+    for (const topic of ['부동산','아파트','서울대병원','광역교통','철도','개발']) q.add(`${n} ${topic}`);
+  });
   GENERAL.forEach(w => q.add(`${w} 아파트`));
   cfg.news.extra.forEach(w => q.add(w));
-  return [...q].slice(0, 24);
+  return [...q].slice(0, 32);
 })();
 console.log('검색어:', QUERIES.join(', '));
 console.log('지역 낱말:', AREAS.map((w, i) => `${cfg.groups[i].name}=[${w.join(',')}]`).join(' '));
 
-const RE_WORDS = /아파트|부동산|재건축|재개발|리모델링|분양|청약|전세|월세|매매|집값|시세|신고가|실거래|입주|정비|조합|토지거래|단지|주택|래미안|자이|힐스테이트|아크로|푸르지오|디에이치|르엘|써밋|e편한|더샵|롯데캐슬|아이파크|데시앙|오티에르/;
+const RE_WORDS = /아파트|부동산|재건축|재개발|리모델링|분양|청약|전세|월세|매매|집값|시세|신고가|실거래|입주|정비|조합|토지거래|단지|주택|래미안|자이|힐스테이트|아크로|푸르지오|디에이치|르엘|써밋|e편한|더샵|롯데캐슬|아이파크|데시앙|오티에르|지역개발|도시개발|개발|교통|광역급행|광역버스|철도|전철|지하철|도로|역세권|개통|착공|준공|서울대병원|서울대학교병원|서울대치과병원|서울대.*캠퍼스|바이오|경제자유구역|복합문화도시|산업단지|주상복합|GTX|신안산선|월곶판교선|월판선|제2경인선|배곧대교|학교.*신설|학교.*개교/;
 const NOISE = /소방|화재|음식물|쓰레기|세미나|봉사|기부|축제|부고|인사\]/;
 const NOT_NEWS = /브런치|프리미엄콘텐츠|^Daum$|블로그|티스토리|YouTube|유튜브|카페/i;
 const KEEP_DAYS = 30, KEEP_MAX = 60;
@@ -37,7 +42,7 @@ const decode = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>
   .replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&')
   .replace(/\s+/g, ' ').trim();
 const tag = (xml, t) => { const m = xml.match(new RegExp(`<${t}(?:\\s[^>]*)?>([\\s\\S]*?)</${t}>`)); return m ? decode(m[1]) : ''; };
-const norm = t => t.replace(/[^가-힣a-zA-Z0-9]/g, '').slice(0, 24);
+const norm = t => t.replace(/[^가-힣a-zA-Z0-9]/g, '');
 // 같은 소식을 여러 언론사가 쓴 기사 묶기
 const grams = t => { const s = t.replace(/\[[^\]]*\]/g, '').replace(/[^가-힣a-zA-Z0-9]/g, ''); const g = new Set(); for (let i = 0; i < s.length - 1; i++) g.add(s.slice(i, i + 2)); return g; };
 const quoted = t => (t.match(/['‘"“]([^'’"”]{4,})['’"”]/g) || []).map(q => q.slice(1, -1).replace(/\s/g, ''));
@@ -47,7 +52,7 @@ function sameStory(a, b) {
   if (qa.some(q => qb.includes(q))) return true;
   const ga = grams(a.t), gb = grams(b.t); let n = 0;
   for (const v of ga) if (gb.has(v)) n++;
-  return n / Math.max(1, Math.min(ga.size, gb.size)) >= 0.5;
+  return n / Math.max(1, Math.max(ga.size, gb.size)) >= 0.66;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -55,7 +60,7 @@ async function search(q) {
   const qs = new URLSearchParams({ q: `${q} when:30d`, hl: 'ko', gl: 'KR', ceid: 'KR:ko' });
   for (let t = 1; t <= 3; t++) {
     try {
-      const r = await fetch(`${RSS}?${qs}`, { headers: { 'User-Agent': 'Mozilla/5.0 (news-bot)' } });
+      const r = await fetch(`${RSS}?${qs}`, { headers: { 'User-Agent': 'Mozilla/5.0 (news-bot)' }, signal: AbortSignal.timeout(20000) });
       const xml = await r.text();
       if (r.ok && xml.includes('<rss')) return xml.split('<item>').slice(1);
       throw new Error(`HTTP ${r.status}`);
