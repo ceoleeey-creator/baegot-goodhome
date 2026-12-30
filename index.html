@@ -106,6 +106,9 @@ footer p{margin:0 0 6px}
 #toast.on{opacity:1}
 @media(max-width:560px){.filters{grid-template-columns:1fr 1fr}.filters input{grid-column:1/-1}.card{grid-template-columns:minmax(0,1fr) 88px}.stat b{font-size:20px}#lmap{height:320px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+[hidden]{display:none!important}
+.seg.kind{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rent-card .price{grid-column:1/-1;font-size:24px}
 </style>
 </head>
 <body>
@@ -123,16 +126,17 @@ footer p{margin:0 0 6px}
 </header>
 <main class="wrap">
   <div class="chips" id="regions"></div>
-  <div class="seg"><button type="button" id="mAll" aria-pressed="true"></button><button type="button" id="mHot" aria-pressed="false"></button></div>
+  <div class="seg kind" id="kind" aria-label="거래 유형"><button type="button" data-kind="sale" aria-pressed="true">매매</button><button type="button" data-kind="jeonse" aria-pressed="false">전세</button><button type="button" data-kind="monthly" aria-pressed="false">월세</button></div>
+  <div class="seg" id="saleMode"><button type="button" id="mAll" aria-pressed="true"></button><button type="button" id="mHot" aria-pressed="false"></button></div>
   <div class="filters">
     <select id="period" aria-label="기간"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="90">최근 90일</option></select>
     <select id="size" aria-label="평형"><option value="">평형 전체</option><option value="0">소형 (~60㎡)</option><option value="1">중소형 (60~85㎡)</option><option value="2">중대형 (85~135㎡)</option><option value="3">대형 (135㎡~)</option></select>
     <input id="q" type="search" placeholder="단지명·동 검색" aria-label="단지명·동 검색">
   </div>
   <div id="map"><div id="lmap" aria-label="동별 거래 건수 지도"></div></div>
-  <p class="hint">동 이름을 누르면 그 동 거래만 봐요. 빨간색은 신고가가 나온 동이에요. 한 번 더 누르면 전체로 돌아가요.</p>
+  <p class="hint" id="mapHint">동 이름을 누르면 그 동 거래만 봐요. 빨간색은 신고가가 나온 동이에요. 한 번 더 누르면 전체로 돌아가요.</p>
   <p class="snap" id="snap"></p>
-  <div id="list"><p class="empty">불러오는 중…</p></div>
+  <div id="list"><p class="empty">불러오는 중…</p></div><div id="rentList" hidden></div>
 </main>
 <footer>
   <div class="wrap">
@@ -153,8 +157,8 @@ const esc=T.esc;
 const blank=t=>`<span class="blank">${t}</span>`;
 const won=v=>{const e=Math.floor(v/10000),m=v%10000;return (e?e+'억':'')+(e&&m?' ':'')+(m?m.toLocaleString('ko-KR')+'만':'')};
 const DOW='일월화수목금토';
-const st={reg:-1,hot:false,period:30,size:'',q:'',dong:-1,shown:50};
-let DB,deals=[],latest=0;
+const st={kind:"sale",reg:-1,hot:false,period:30,size:'',q:'',dong:-1,shown:50};
+let DB,deals=[],latest=0,rentDB=null,rentReady=false,saleStats="",saleSnap="";
 
 // 헤더·푸터 사무실 정보
 document.title=CFG.title;$('h1').innerHTML=esc(CFG.area)+' 아파트<br>실거래가 · 신고가';
@@ -173,18 +177,19 @@ const dayStr=d=>{const t=new Date((DB.b+d)*864e5);return {y:t.getUTCFullYear(),m
 const pad=n=>String(n).padStart(2,'0');
 const sizeCls=a=>a<=60?0:a<=85?1:a<=135?2:3;
 
+  $('regions').innerHTML=['전체',...REG.map(r=>r.n)].map((n,i)=>`<button type="button" class="chip" data-r="${i-1}" aria-pressed="${i==0}">${n}</button>`).join('');
+  if(REG.length<2)$('regions').hidden=true;
+  $('regions').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.reg=+b.dataset.r;st.dong=-1;st.shown=50;render()};
+
 function load(d){
   DB={b:Date.UTC(...d.base.split('-').map((x,i)=>i==1?x-1:+x))/864e5,pts:d.pts,apts:d.apts,S:d.S,hf:d.hf};
   deals=d.D.map((r,i)=>{const [dg,ap,area,floor,price,day,year,fl,prev]=r;const reg=d.pts[dg][1];
     const cx=!!(fl&2);return {i,dg,reg,apt:d.apts[ap],ap,area,floor,price,day,year,direct:!!(fl&1),cx,prev,hot:!cx&&prev>0&&price>prev,py:Math.round(area*.4)}});
   latest=Math.max(...deals.map(x=>x.day));
-  $('regions').innerHTML=['전체',...REG.map(r=>r.n)].map((n,i)=>`<button type="button" class="chip" data-r="${i-1}" aria-pressed="${i==0}">${n}</button>`).join('');
-  if(REG.length<2)$('regions').hidden=true;
-  $('regions').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;st.reg=+b.dataset.r;st.dong=-1;st.shown=50;render()};
   const ld=dayStr(latest),hot30=deals.filter(x=>x.hot&&x.day>latest-30).length;
   $('stats').innerHTML=[[`${ld.m}월 ${ld.d}일 거래`,deals.filter(x=>x.day==latest&&!x.cx).length],['최근 7일 거래',deals.filter(x=>x.day>latest-7&&!x.cx).length],['30일 신고가',hot30]].map(([l,v],i)=>`<div class="stat"><small>${l}</small><b>${i==2?'<svg class="upa" viewBox="0 0 16 18" aria-label="상승"><path d="M8 1 15 9H10.5V17H5.5V9H1Z" fill="currentColor"/></svg>':''}${v}<span>건</span></b></div>`).join('');
   $('snap').textContent=`${ld.y}년 ${ld.m}월 ${ld.d}일까지 신고된 거래 기준 · 매일 새벽 갱신`;
-  const q0=new URLSearchParams(location.search).get('q');if(q0){st.q=q0;$('q').value=q0}
+  saleStats=$('stats').innerHTML;saleSnap=$('snap').textContent;
   render();
 }
 
@@ -195,6 +200,14 @@ function base(){ // 기간·지역·평형·검색 (동 선택 전)
 
 function render(){
   [...$('regions').children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r==st.reg));
+  const renting=st.kind!=='sale';
+  for(const id of ['saleMode','map','mapHint','list'])$(id).hidden=renting;
+  $('rentList').hidden=!renting;
+  [...$('kind').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===st.kind));
+  if(renting){renderRent();return}
+  $('stats').innerHTML=saleStats;$('snap').textContent=saleSnap;
+  if(!DB)return;
+  if(LM)LM.invalidateSize();
   const b=base(),nAll=b.filter(x=>!x.cx).length,nHot=b.filter(x=>x.hot).length;
   $('mAll').textContent=`실거래가 ${nAll}건`;$('mHot').textContent=`신고가 ${nHot}건`;
   $('mAll').setAttribute('aria-pressed',!st.hot);$('mHot').setAttribute('aria-pressed',st.hot);
@@ -338,7 +351,39 @@ $('period').onchange=e=>{st.period=+e.target.value;st.shown=50;render()};
 $('size').onchange=e=>{st.size=e.target.value;st.shown=50;render()};
 $('q').oninput=e=>{st.q=e.target.value;st.dong=-1;st.shown=50;render()};
 
-fetch('data.json',{cache:'no-cache'}).then(r=>r.json()).then(load).catch(()=>{$('stats').innerHTML='';$('list').innerHTML='<p class="empty">아직 실거래 자료가 없어요.<br>처음 설정했다면 몇 분 뒤에 다시 열어 주세요.</p>'});
+
+function rentPrice(x){
+  return (x.monthly?'보증금 ':'전세 ')+(won(x.deposit)||'0만')+(x.monthly?' / 월 '+x.monthly.toLocaleString('ko-KR')+'만원':'');
+}
+function renderRent(){
+  const label=st.kind==='jeonse'?'전세':'월세';
+  $('stats').innerHTML='';
+  if(!rentDB||!['ok','stale'].includes(rentDB.status)||!Array.isArray(rentDB.rows)){
+    $('snap').textContent='';
+    $('rentList').innerHTML='<p class="empty">'+(rentReady?'전월세 실거래 자료 연결 준비 중입니다.<br>자료 이용 승인 및 갱신 후 확인할 수 있어요.':'전월세 자료를 불러오는 중…')+'</p>';
+    return;
+  }
+  const today=Date.parse(rentDB.asOf),q=st.q.trim();
+  const all=rentDB.rows.filter(x=>(st.kind==='jeonse'?x.monthly===0:x.monthly>0));
+  const recent=(x,n)=>Date.parse(x.date)>today-n*864e5&&Date.parse(x.date)<=today;
+  $('stats').innerHTML=[7,30,90].map(n=>'<div class="stat"><small>최근 '+n+'일 '+label+'</small><b>'+all.filter(x=>recent(x,n)).length+'<span>건</span></b></div>').join('');
+  const list=all.filter(x=>recent(x,st.period)&&(st.reg<0||x.reg===st.reg)&&(st.size===''||sizeCls(x.area)==st.size)&&(!q||x.apt.includes(q)||x.dong.includes(q)));
+  $('snap').textContent=label+' '+list.length+'건 · '+rentDB.asOf+' 기준'+(rentDB.status==='stale'?' · 최신 자료 연결 지연 중':' · 계약일 기준');
+  let prev='',html='';
+  for(const x of list.slice(0,st.shown)){
+    if(x.date!==prev){html+='<div class="day">'+esc(x.date)+'</div>';prev=x.date}
+    html+='<article class="card rent-card"><div class="nm">'+esc(x.apt)+'</div><button type="button" class="cshare" data-rent="'+rentDB.rows.indexOf(x)+'">공유</button><div class="meta">'+esc(x.dong)+' · 전용 '+x.area+'㎡ · '+(x.floor==null?'층 정보 없음':x.floor+'층')+(x.contractType?' · '+esc(x.contractType):'')+'</div><div class="price">'+rentPrice(x)+'</div></article>';
+  }
+  if(list.length>st.shown)html+='<button type="button" class="more" id="rentMore">거래 더보기 ('+(list.length-st.shown)+'건 남음)</button>';
+  $('rentList').innerHTML=html||'<p class="empty">조건에 맞는 거래가 없어요.</p>';
+  if($('rentMore'))$('rentMore').onclick=()=>{st.shown+=50;render()};
+}
+$('rentList').onclick=e=>{const b=e.target.closest('[data-rent]');if(!b)return;const x=rentDB.rows[+b.dataset.rent];if(x)copy('[실거래] '+x.apt+' '+x.area+'㎡ '+(x.floor==null?'':x.floor+'층 ')+rentPrice(x)+' · '+x.date+' · '+OFFICE.name+' '+OFFICE.phone)};
+$('kind').onclick=e=>{const b=e.target.closest('[data-kind]');if(!b)return;st.kind=b.dataset.kind;st.dong=-1;st.shown=50;render()};
+const q0=new URLSearchParams(location.search).get('q');if(q0){st.q=q0;$('q').value=q0}
+fetch('rent.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{rentDB=d;rentReady=true;if(st.kind!=='sale')render()}).catch(()=>{rentReady=true;if(st.kind!=='sale')render()});
+
+fetch('data.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(load).catch(()=>{if(st.kind==='sale')$('stats').innerHTML='';$('list').innerHTML='<p class="empty">아직 실거래 자료가 없어요.<br>처음 설정했다면 몇 분 뒤에 다시 열어 주세요.</p>'});
 });
 </script>
 </body>
