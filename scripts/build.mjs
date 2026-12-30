@@ -61,6 +61,7 @@ for (const [file, p] of Object.entries(PAGES)) {
 // 그림·자료 복사
 for (const f of readdirSync(ROOT)) if (/\.(png|jpe?g|webp|gif|svg|ico)$/i.test(f)) copy(f);
 copy('data/data.json', 'data.json');
+copy('data/rent.json', 'rent.json');
 copy('data/news.json', 'news.json');
 if (cfg.shop) copy('data/shop.json', 'shop.json');
 copy('data/h', 'h');
